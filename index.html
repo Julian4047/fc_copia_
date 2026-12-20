@@ -1,1 +1,121 @@
-<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Formación Cristiana</title></head><body><div id="root"></div><script type="module" src="/src.jsx"></script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Formación Cristiana</title>
+  <style>
+    [hidden] { display: none !important; }
+    #fc-gate, #fc-gate *, #fc-logout { box-sizing: border-box; }
+    #fc-gate {
+      position: fixed; inset: 0; z-index: 1000; min-height: 100vh; min-height: 100dvh;
+      display: grid; place-items: center; overflow: auto; padding: 24px;
+      background: #f5f5f2; color: #24352e; font: 16px/1.5 system-ui, sans-serif;
+    }
+    #fc-gate .fc-card {
+      width: min(100%, 410px); background: #fff; border: 1px solid #dce3dc;
+      border-radius: 22px; padding: 36px; box-shadow: 0 20px 60px #183e3214;
+    }
+    #fc-gate .fc-icon {
+      display: grid; place-items: center; width: 52px; height: 52px;
+      background: #183e32; color: #fff; border-radius: 16px; font-size: 26px;
+    }
+    #fc-gate .fc-brand { color: #245a47; font-size: 13px; font-weight: 700; margin: 18px 0 4px; letter-spacing: .04em; }
+    #fc-gate h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -.035em; }
+    #fc-gate p { margin: 10px 0 24px; color: #617168; font-size: 15px; }
+    #fc-gate label { display: block; font-weight: 600; font-size: 14px; margin: 16px 0 6px; }
+    #fc-gate input { display: block; width: 100%; min-width: 0; padding: 13px 14px; border: 1px solid #c9d4cc; border-radius: 10px; background: #fff; color: #24352e; font: inherit; }
+    #fc-gate input:focus, #fc-gate button:focus-visible, #fc-logout:focus-visible { outline: 2px solid #245a47; outline-offset: 3px; }
+    #fc-gate button, #fc-logout {
+      border: 0; border-radius: 10px; background: #245a47; color: #fff;
+      font: 700 16px/1.5 system-ui, sans-serif; cursor: pointer;
+    }
+    #fc-gate button { width: 100%; padding: 13px; margin-top: 24px; }
+    #fc-gate button:disabled { opacity: .65; cursor: wait; }
+    #fc-gate button:hover, #fc-logout:hover { background: #183e32; }
+    #fc-gate #fc-error { background: #fff1ef; color: #a62d26; padding: 12px 14px; border-radius: 9px; margin: 18px 0 0; font-size: 14px; }
+    #fc-logout { position: fixed; z-index: 900; right: 18px; bottom: max(18px,env(safe-area-inset-bottom)); padding: 10px 14px; font-size: 13px; box-shadow: 0 4px 15px #183e3226; }
+    @media (max-width: 420px) { #fc-gate { padding: 16px; } #fc-gate .fc-card { padding: 26px; } }
+  </style>
+</head>
+<body>
+  <div id="fc-gate">
+    <section class="fc-card" aria-labelledby="fc-title">
+      <div class="fc-icon" aria-hidden="true">✦</div>
+      <div class="fc-brand">Formación Cristiana</div>
+      <h1 id="fc-title">Acceso privado</h1>
+      <p>Ingresá tus credenciales para acceder al campus.</p>
+      <div id="fc-error" role="alert" hidden></div>
+      <form id="fc-login-form" method="post">
+        <label for="fc-email">Correo electrónico</label>
+        <input id="fc-email" name="email" type="email" autocomplete="username" placeholder="Correo electrónico" required>
+        <label for="fc-password">Contraseña</label>
+        <input id="fc-password" name="password" type="password" autocomplete="current-password" placeholder="Contraseña" required>
+        <button id="fc-submit" type="submit">Ingresar</button>
+      </form>
+    </section>
+  </div>
+  <div id="root" hidden></div>
+  <button id="fc-logout" type="button" hidden>Cerrar sesión</button>
+  <script type="module">
+    // BLOQUEO VISUAL (solo en el navegador). No proporciona seguridad del lado servidor.
+    const EMAIL = "formacion.cristiana7@gmail.com";
+    const PASSWORD = "formacioncristiana2";
+    const KEY = "fc-visual-access-v1";
+    const gate = document.getElementById("fc-gate");
+    const root = document.getElementById("root");
+    const form = document.getElementById("fc-login-form");
+    const email = document.getElementById("fc-email");
+    const password = document.getElementById("fc-password");
+    const error = document.getElementById("fc-error");
+    const submit = document.getElementById("fc-submit");
+    const logout = document.getElementById("fc-logout");
+    function showError(message) {
+      error.textContent = message;
+      error.hidden = false;
+    }
+    function remember() {
+      try { sessionStorage.setItem(KEY, "1"); } catch {}
+    }
+    function forget() {
+      try { sessionStorage.removeItem(KEY); } catch {}
+    }
+    async function openCampus() {
+      submit.disabled = true;
+      submit.textContent = "Ingresando…";
+      try {
+        await import("/src.jsx");
+        remember();
+        form.reset();
+        gate.hidden = true;
+        root.hidden = false;
+        logout.hidden = false;
+      } catch {
+        forget();
+        showError("No fue posible cargar el campus. Volvé a intentar.");
+      } finally {
+        submit.disabled = false;
+        submit.textContent = "Ingresar";
+      }
+    }
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      error.hidden = true;
+      if (email.value.trim().toLowerCase() === EMAIL && password.value === PASSWORD) {
+        await openCampus();
+      } else {
+        showError("Usuario o contraseña incorrectos.");
+        password.select();
+        password.focus();
+      }
+    });
+    logout.addEventListener("click", () => {
+      forget();
+      location.reload();
+    });
+    try {
+      if (sessionStorage.getItem(KEY) === "1") openCampus();
+    } catch {}
+  </script>
+</body>
+</html>
